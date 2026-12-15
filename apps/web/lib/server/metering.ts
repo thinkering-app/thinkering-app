@@ -1,4 +1,4 @@
-import { OUTPUT_TOKEN_WEIGHT, weightedTokens } from '@thinkering/core'
+import { ANTHROPIC, OUTPUT_TOKEN_WEIGHT, weightedTokens } from '@thinkering/core'
 import type { TokenTotals, UsageAfter, UsageDelta, UsageRecord } from './store'
 
 /**
@@ -30,10 +30,10 @@ export const SPEND_ALERT_LEVELS = [50, 90, 100] as const
 export type SpendAlertLevel = (typeof SPEND_ALERT_LEVELS)[number]
 
 /**
- * Sonnet 5 list prices, USD per million tokens. Only for the rough dollar
- * figure in alerts: most calls are Sonnet, so it runs slightly high.
+ * List prices, USD per million tokens, from the provider entry. Only for the
+ * rough dollar figure in alerts: most calls are strong-tier, so it runs high.
  */
-export const APPROX_USD_PER_MTOK = { input: 2, output: 10 } as const
+export const APPROX_USD_PER_MTOK = ANTHROPIC.approxUsdPerMtok
 
 /** Counts repair round-trips across kinds; its burst limit is in BURST_LIMITS. */
 export const REPAIR_COUNTER = 'repair'
