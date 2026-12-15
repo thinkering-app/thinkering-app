@@ -49,7 +49,7 @@ export const routineCustomizeTemplate: PromptTemplate<RoutineCustomizeParams, Ro
   kind: 'routine.customize',
   // v2: the library's good-for hints and skeletons describe kinds of goal.
   version: 2,
-  model: 'haiku',
+  tier: 'fast',
   maxTokens: 800,
   temperature: 0.2,
   paramsSchema: routineCustomizeParamsSchema,

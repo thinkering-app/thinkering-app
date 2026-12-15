@@ -33,7 +33,7 @@ export const intakeSuccessTemplate: PromptTemplate<
 > = {
   kind: 'intake.success',
   version: 1,
-  model: 'sonnet',
+  tier: 'strong',
   maxTokens: 8000,
   effort: 'low',
   paramsSchema: intakeSuccessParamsSchema,

@@ -38,7 +38,7 @@ export const intakeOutcomesTemplate: PromptTemplate<
   kind: 'intake.outcomes',
   // v2: no longer waits on G1, so no approach lines.
   version: 2,
-  model: 'sonnet',
+  tier: 'strong',
   maxTokens: 8000,
   effort: 'low',
   paramsSchema: intakeOutcomesParamsSchema,

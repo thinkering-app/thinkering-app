@@ -37,7 +37,7 @@ export const intakeTopicsTemplate: PromptTemplate<
 > = {
   kind: 'intake.topics',
   version: 2,
-  model: 'sonnet',
+  tier: 'strong',
   maxTokens: 8000,
   effort: 'low',
   paramsSchema: intakeTopicsParamsSchema,

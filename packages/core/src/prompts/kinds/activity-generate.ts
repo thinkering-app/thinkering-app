@@ -124,7 +124,7 @@ export const activityGenerateTemplate: PromptTemplate<ActivityGenerateParams, Ac
   // written rep is followed by a model answer. Strengthen gets the goal's
   // earlier reviews; Connect Ideas gets the learner's other interests.
   version: 12,
-  model: 'sonnet',
+  tier: 'strong',
   // Thinking plus the document: a 10-minute activity ran ~5.6k at high effort,
   // and 15-minute ones need the room.
   maxTokens: 16000,

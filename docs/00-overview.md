@@ -37,7 +37,7 @@ Decisions that shape the code. Change one only with a doc update that says why. 
 - **D8 — Styling.** NativeWind in the app and Tailwind on the landing page, one token set. Arvo for headings, Outfit for body (`07`).
 - **D9 — Analytics on by default.** PostHog with an anonymous random id, event names and coarse properties only — never content or titles. Not asked in the app; described on the Privacy page; one toggle turns it off, and that choice survives Delete all data. It was opt-in until 2026-09-21, which left too little data to learn from in a small beta. Revisit before an EU launch (`08`).
 - **D10 — Device identity.** A server-issued device token (id + HMAC secret in SecureStore) with daily budgets; iOS App Attest later (`02`).
-- **D11 — Models.** Sonnet for path and activity generation, where pedagogy matters; Haiku for small fast calls. Prompt caching on the shared preamble (`04`).
+- **D11 — Models.** A strong model for path and activity generation, where pedagogy matters; a fast one for small calls. Templates name the tier (`strong`, `fast`) and the provider picks the model: on Anthropic, Sonnet and Haiku. Prompt caching on the shared preamble (`04`).
 - **D12 — Day boundary.** Device-local midnight. No server clock needed.
 - **D13 — License.** AGPL-3.0, intentionally.
 - **D14 — Usage cap.** About 60 generations per device per day in the beta, with reserved headroom so in-activity calls (review page, Ask) never starve. Tune with real data (`04` §Usage metering).

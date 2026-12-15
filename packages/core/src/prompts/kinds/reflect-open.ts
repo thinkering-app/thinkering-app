@@ -26,7 +26,7 @@ Return JSON: { "recap": string }
 export const reflectOpenTemplate: PromptTemplate<ReflectOpenParams, ReflectOpenOutput> = {
   kind: 'reflect.open',
   version: 2,
-  model: 'haiku',
+  tier: 'fast',
   maxTokens: 300,
   temperature: 0.3,
   paramsSchema: reflectOpenParamsSchema,

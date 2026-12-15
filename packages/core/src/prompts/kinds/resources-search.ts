@@ -52,7 +52,7 @@ export const resourcesSearchTemplate: PromptTemplate<ResourcesSearchParams, Reso
     // mostly thinking — is the cost, and a failing search at medium ran 13
     // minutes into a used-up tool.
     version: 7,
-    model: 'sonnet',
+    tier: 'strong',
     maxTokens: 16000,
     effort: 'low',
     tools: { webSearch: { maxUses: MAX_SEARCHES } },

@@ -61,7 +61,7 @@ Rules:
 export const reflectUpdateTemplate: PromptTemplate<ReflectUpdateParams, ReflectUpdateOutput> = {
   kind: 'reflect.update',
   version: 4,
-  model: 'sonnet',
+  tier: 'strong',
   maxTokens: 8000,
   effort: 'low',
   paramsSchema: reflectUpdateParamsSchema,

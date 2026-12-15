@@ -50,7 +50,7 @@ export const resourceDescribeTemplate: PromptTemplate<
   // v2: the page arrives inside <page> tags and is named as material, not
   // instructions — it is the one prompt a stranger's text reaches directly.
   version: 2,
-  model: 'haiku',
+  tier: 'fast',
   maxTokens: 1200,
   temperature: 0.2,
   paramsSchema: resourceDescribeParamsSchema,

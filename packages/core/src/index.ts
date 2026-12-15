@@ -84,6 +84,9 @@ export {
   type ResourceMedia,
 } from './activity/resources'
 export * from './prompts/types'
+export * from './providers/types'
+export { ANTHROPIC } from './providers/anthropic'
+export { DEFAULT_PROVIDER, PROVIDERS, modelFor } from './providers/registry'
 export {
   modelRequestFields,
   SEARCH_DEADLINE_MS,

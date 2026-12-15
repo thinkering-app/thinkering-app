@@ -2,11 +2,11 @@ import { fetch } from 'expo/fetch'
 import {
   accumulateEvent,
   latencyBucket,
+  modelFor,
   emptyAccumulator,
   extractJsonText,
   fixtureDocForGoal,
   getPromptTemplate,
-  MODEL_IDS,
   modelRequestFields,
   parseActivityDoc,
   RECORDED_RESPONSES,
@@ -179,7 +179,7 @@ export async function callAi<T = unknown>(
   ) => {
     logLlmCall(db, repoContext, {
       kind,
-      model: execution?.model ?? MODEL_IDS[template.model],
+      model: execution?.model ?? modelFor(template),
       interestId: opts.interestId ?? null,
       activityId: opts.activityId ?? null,
       request: rendered,
@@ -208,7 +208,7 @@ export async function callAi<T = unknown>(
       const errorType = status === 'ok' ? 'none' : aiErrorType(failure)
       track('ai_call', {
         kind,
-        model: execution?.model ?? MODEL_IDS[template.model],
+        model: execution?.model ?? modelFor(template),
         latency_bucket: latencyBucket(latencyMs),
         status: status === 'ok' ? 'ok' : errorType === 'rate_limited' ? 'rate_limited' : 'error',
         error_type: errorType,

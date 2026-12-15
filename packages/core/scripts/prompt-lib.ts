@@ -7,7 +7,8 @@ import { LANGUAGES, type Language } from '../src/language'
 import { renderPrompt } from '../src/prompts/language'
 import { getPromptTemplate } from '../src/prompts/registry'
 import { modelRequestFields, SEARCH_DEADLINE_MS, serverToolError } from '../src/prompts/request'
-import { MODEL_IDS, type AnyPromptTemplate } from '../src/prompts/types'
+import { modelFor } from '../src/providers/registry'
+import type { AnyPromptTemplate } from '../src/prompts/types'
 
 export const pkgRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -166,7 +167,7 @@ export async function runLive(
       text: '',
       usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
       latencyMs: Date.now() - started,
-      model: MODEL_IDS[template.model],
+      model: modelFor(template),
       stopped,
     }
   } finally {

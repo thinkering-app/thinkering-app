@@ -79,7 +79,7 @@ export const intakeApproachTemplate: PromptTemplate<
   // v6: conversation counts as with_people, and practice describes the
   // practice, not an app.
   version: 6,
-  model: 'sonnet',
+  tier: 'strong',
   maxTokens: 8000,
   effort: 'low',
   paramsSchema: intakeApproachParamsSchema,

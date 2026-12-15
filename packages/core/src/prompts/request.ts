@@ -1,4 +1,5 @@
-import { MODEL_IDS, type AnyPromptTemplate, type PromptEffort } from './types'
+import { modelFor } from '../providers/registry'
+import type { AnyPromptTemplate, PromptEffort } from './types'
 
 /**
  * The Messages API fields a template decides — model, limits, thinking,
@@ -18,13 +19,13 @@ export interface ModelRequestFields {
 
 export function modelRequestFields(template: AnyPromptTemplate): ModelRequestFields {
   return {
-    model: MODEL_IDS[template.model],
+    model: modelFor(template),
     max_tokens: template.maxTokens,
     ...(template.effort
       ? { thinking: { type: 'adaptive' as const }, output_config: { effort: template.effort } }
       : {}),
     // Sonnet 5 rejects sampling parameters; temperature is haiku-only.
-    ...(template.model === 'haiku' && template.temperature !== undefined
+    ...(template.tier === 'fast' && template.temperature !== undefined
       ? { temperature: template.temperature }
       : {}),
     ...(template.tools?.webSearch

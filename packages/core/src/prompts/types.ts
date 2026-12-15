@@ -43,12 +43,12 @@ export type RetiredKind = (typeof RETIRED_KINDS)[number]
 /** Any kind the proxy will answer: the live generation map plus the shims. */
 export type PromptKind = GenerationKind | RetiredKind
 
-/** Right-size models per kind (D11). Ids live in this one map — easy to tune. */
-export type PromptModel = 'sonnet' | 'haiku'
-export const MODEL_IDS: Record<PromptModel, string> = {
-  sonnet: 'claude-sonnet-5',
-  haiku: 'claude-haiku-4-5',
-}
+/**
+ * Right-size models per kind (D11). A template names a tier, not a model:
+ * `strong` where pedagogy matters, `fast` for small metadata-shaped calls.
+ * Each provider maps tiers to its own model ids (`packages/core/src/providers`).
+ */
+export type PromptTier = 'strong' | 'fast'
 
 export interface SystemBlock {
   text: string
@@ -78,15 +78,15 @@ export interface PromptTemplate<TParams, TOutput> {
   kind: PromptKind
   /** Recorded in llm_calls as PROMPT_VERSION; bump on any render change. */
   version: number
-  model: PromptModel
-  /** Thinking and output together — leave thinking room on Sonnet kinds. */
+  tier: PromptTier
+  /** Thinking and output together — leave thinking room on strong kinds. */
   maxTokens: number
   /**
-   * Only meaningful on haiku kinds: Sonnet 5 rejects sampling parameters
-   * (temperature/top_p/top_k) — callers must omit temperature for sonnet.
+   * Fast kinds only: Sonnet 5, the strong tier on Anthropic, rejects sampling
+   * parameters (temperature/top_p/top_k), so strong kinds never set one.
    */
   temperature?: number
-  /** Sonnet kinds only, and required there (asserted in prompts.test.ts). */
+  /** Strong kinds only, and required there (asserted in prompts.test.ts). */
   effort?: PromptEffort
   /** Only G4 and G12 use these: reputable-source search needs the live web. */
   tools?: PromptTools
@@ -96,9 +96,9 @@ export interface PromptTemplate<TParams, TOutput> {
 }
 
 /**
- * How hard a Sonnet kind thinks (docs/04 §Thinking). Sonnet 5 thinks by
+ * How hard a strong kind thinks (docs/04 §Thinking). Sonnet 5 thinks by
  * default, the thinking shares `maxTokens`, and nothing streams until it's
- * done — so every Sonnet kind states its level rather than inheriting one.
+ * done — so every strong kind states its level rather than inheriting one.
  */
 export type PromptEffort = 'low' | 'medium' | 'high'
 

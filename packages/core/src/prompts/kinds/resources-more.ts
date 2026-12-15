@@ -44,7 +44,7 @@ export const resourcesMoreTemplate: PromptTemplate<ResourcesMoreParams, Resource
   kind: 'resources.more',
   // v2: search results are named as material, never instructions (RESOURCE_RULES).
   version: 2,
-  model: 'sonnet',
+  tier: 'strong',
   maxTokens: 16000,
   effort: 'medium',
   tools: { webSearch: { maxUses: 4 } },
