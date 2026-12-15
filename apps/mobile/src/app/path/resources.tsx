@@ -14,6 +14,7 @@ import { db, repoContext } from '@/db'
 import { AddLinkSheet } from '@/resources/add-link-sheet'
 import { hostOf } from '@/resources/link'
 import { openResource } from '@/resources/open'
+import { webSearchAvailable } from '@/ai/settings'
 import { FIND_MORE_ENABLED, findMoreResources } from '@/resources/seed'
 import { colors } from '@/theme/tokens'
 
@@ -35,6 +36,8 @@ export default function ResourcesScreen() {
   const [adding, setAdding] = useState(false)
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState('')
+  /** Find more needs a provider that can search (docs/04 §Providers). */
+  const canSearch = webSearchAvailable()
 
   /**
    * G12. A web search runs for minutes, so this doesn't hold the screen: the
@@ -43,7 +46,7 @@ export default function ResourcesScreen() {
    * a failure is shown — they asked for this one.
    */
   const findMore = () => {
-    if (!interestId || !FIND_MORE_ENABLED) return
+    if (!interestId || !FIND_MORE_ENABLED || !canSearch) return
     setSearching(true)
     setSearchError('')
     findMoreResources(interestId)
@@ -98,14 +101,18 @@ export default function ResourcesScreen() {
         ) : (
           <View className="flex-row gap-2">
             <Button label={t('path.resources.addLink')} onPress={() => setAdding(true)} />
-            <Button
-              label={
-                FIND_MORE_ENABLED ? t('path.resources.findMore') : t('path.resources.findMoreSoon')
-              }
-              variant="quiet"
-              onPress={findMore}
-              disabled={!FIND_MORE_ENABLED}
-            />
+            {canSearch ? (
+              <Button
+                label={
+                  FIND_MORE_ENABLED
+                    ? t('path.resources.findMore')
+                    : t('path.resources.findMoreSoon')
+                }
+                variant="quiet"
+                onPress={findMore}
+                disabled={!FIND_MORE_ENABLED}
+              />
+            ) : null}
           </View>
         )}
         {searchError ? (
@@ -115,7 +122,9 @@ export default function ResourcesScreen() {
           <EmptyState
             color="peach"
             message={
-              FIND_MORE_ENABLED ? t('path.resources.empty') : t('path.resources.emptyNoFind')
+              FIND_MORE_ENABLED && canSearch
+                ? t('path.resources.empty')
+                : t('path.resources.emptyNoFind')
             }
           />
         ) : (

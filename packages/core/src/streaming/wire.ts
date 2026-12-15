@@ -9,7 +9,9 @@ import type { ProviderEvent } from '../providers/types'
  *
  * - `message_start` — `{ message: { model, usage: { input_tokens } } }`
  * - `content_block_delta` — `{ delta: { type: 'text_delta', text } }`, the output text
- * - `message_delta` — `{ usage: { output_tokens }, delta: { stop_reason } }`
+ * - `message_delta` — `{ usage: { input_tokens?, output_tokens }, delta: { stop_reason } }`;
+ *   `input_tokens` only from a provider that counts input at the end, which
+ *   builds before it don't read (their Inspector shows 0 input for those)
  * - `done` — `{}`: the call finished and was charged
  * - `proxy_error` — `{ message }`: `search_unavailable` or `upstream_error`
  *
@@ -53,7 +55,10 @@ export function toWireEvent(e: ProviderEvent): WireEvent | undefined {
         data: {
           type: 'message_delta',
           delta: { stop_reason: e.stopReason ?? null },
-          usage: { output_tokens: e.outputTokens ?? 0 },
+          usage: {
+            ...(e.inputTokens !== undefined ? { input_tokens: e.inputTokens } : {}),
+            output_tokens: e.outputTokens ?? 0,
+          },
         },
       }
     case 'reasoning':

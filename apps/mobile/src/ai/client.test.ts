@@ -33,6 +33,8 @@ jest.mock('./secure-store', () => ({ KEYS: { byokKey: 'byok' }, secureGet: async
 jest.mock('./settings', () => ({
   API_BASE_URL: 'https://thinkering.test',
   getAiMode: () => mockAiMode.current,
+  providerFor: () =>
+    jest.requireActual<typeof import('@thinkering/core')>('@thinkering/core').ANTHROPIC,
 }))
 
 /** A kind that gets a repair, and one that searches the web and doesn't. */

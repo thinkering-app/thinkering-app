@@ -1,4 +1,5 @@
 import { anthropicRequestFields, type AnthropicRequestFields } from '../providers/anthropic'
+import { openAiChatRequestFields, type OpenAiChatRequestFields } from '../providers/openai-chat'
 import { DEFAULT_PROVIDER } from '../providers/registry'
 import type { Provider } from '../providers/types'
 import type { AnyPromptTemplate, RenderedPrompt } from './types'
@@ -10,7 +11,7 @@ import type { AnyPromptTemplate, RenderedPrompt } from './types'
  * is the call the app makes; each caller adds only its own messages and stream
  * flag. Plain JSON: packages/core has no SDK dependency.
  */
-export type ModelRequestFields = AnthropicRequestFields
+export type ModelRequestFields = AnthropicRequestFields | OpenAiChatRequestFields
 
 export function modelRequestFields(
   template: AnyPromptTemplate,
@@ -19,6 +20,8 @@ export function modelRequestFields(
   switch (provider.protocol) {
     case 'anthropic-messages':
       return anthropicRequestFields(template, provider)
+    case 'openai-chat':
+      return openAiChatRequestFields(template, provider)
   }
 }
 

@@ -4,6 +4,7 @@ import {
   LANGUAGES,
   modelFor,
   renderPrompt,
+  supportsKind,
   SEARCH_DEADLINE_MS,
   sseFrame,
   toWireEvent,
@@ -13,7 +14,7 @@ import {
 } from '@thinkering/core'
 import { verifyDeviceAuth } from '@/lib/server/auth'
 import { getDeps } from '@/lib/server/deps'
-import { anthropicClient } from '@/lib/server/model-client'
+import { modelClientFor } from '@/lib/server/model-client'
 import {
   budgetHeaders,
   checkBudget,
@@ -92,7 +93,8 @@ const bodySchema = z.object({
 })
 
 export async function POST(req: Request): Promise<Response> {
-  const { store, anthropic, now, logAiCall } = getDeps()
+  const deps = getDeps()
+  const { store, now, logAiCall } = deps
 
   const bodyText = await req.text()
   if (bodyText.length > MAX_BODY_CHARS) {
@@ -143,6 +145,20 @@ export async function POST(req: Request): Promise<Response> {
     return Response.json({ error: 'invalid_request' }, { status: 400 })
   }
 
+  // A kind the provider can't run — one that searches, where it can't — is
+  // refused before anything is reserved or rendered. Builds that predate the
+  // check read `search_unavailable` as the search failing, which it would.
+  if (!supportsKind(template, deps.provider)) {
+    logAiCall({
+      kind: template.kind,
+      model: 'none',
+      status: 'error',
+      errorType: 'search:unsupported',
+      appVersion,
+    })
+    return Response.json({ error: SEARCH_UNAVAILABLE }, { status: 502 })
+  }
+
   const params = template.paramsSchema.safeParse(body.data.params)
   if (!params.success) {
     return Response.json({ error: 'invalid_params', issues: params.error.issues }, { status: 400 })
@@ -152,7 +168,7 @@ export async function POST(req: Request): Promise<Response> {
     renderPrompt(template, params.data, body.data.language),
     body.data.repair,
   )
-  const client = anthropicClient(anthropic)
+  const client = modelClientFor(deps)
   const model = modelFor(template, client.provider)
 
   // Reserve before calling: the call is counted and its most expensive outcome
@@ -300,6 +316,8 @@ export async function POST(req: Request): Promise<Response> {
             if (event.type === 'start') {
               inputTokens = event.inputTokens ?? inputTokens
             } else if (event.type === 'usage') {
+              // Some providers count input only at the end.
+              inputTokens = event.inputTokens ?? inputTokens
               outputTokens = event.outputTokens ?? outputTokens
             } else if (event.type === 'text') {
               streamedChars += event.text.length

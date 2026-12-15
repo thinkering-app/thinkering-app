@@ -4,6 +4,7 @@ import { languageInstructions } from './language'
 import { SHARED_PREAMBLE } from './preamble'
 import { getPromptTemplate, PROMPTS, type ImplementedKind } from './registry'
 import { modelRequestFields } from './request'
+import { DEEPSEEK } from '../providers/openai-chat'
 import { modelFor } from '../providers/registry'
 
 const kinds = Object.keys(PROMPTS) as ImplementedKind[]
@@ -26,6 +27,16 @@ describe('prompt templates', () => {
   // review (docs/04 §Thinking, §Latency & cost).
   it.each(kinds)('%s sends stable request fields (snapshot)', (kind) => {
     expect(modelRequestFields(getPromptTemplate(kind)!)).toMatchSnapshot()
+  })
+
+  it.each(kinds)('%s sends stable request fields to DeepSeek (snapshot)', (kind) => {
+    expect(modelRequestFields(getPromptTemplate(kind)!, DEEPSEEK)).toMatchSnapshot()
+  })
+
+  // JSON mode, on for every kind with an `openai-chat` provider, refuses a
+  // prompt that never says "json".
+  it.each(kinds)('%s asks for JSON in so many words', (kind) => {
+    expect(JSON.stringify(renderPromptFixture(kind))).toMatch(/json/i)
   })
 
   it.each(kinds)('%s: cache breakpoint sits after the shared preamble', (kind) => {

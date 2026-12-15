@@ -70,6 +70,7 @@ export function addEvent(totals: StreamTotals, e: ProviderEvent): StreamTotals {
     case 'usage':
       return {
         ...totals,
+        inputTokens: e.inputTokens ?? totals.inputTokens,
         outputTokens: e.outputTokens ?? totals.outputTokens,
         stopReason: e.stopReason ?? totals.stopReason,
       }

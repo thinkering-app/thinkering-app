@@ -1,3 +1,4 @@
+import { ANTHROPIC, DEFAULT_PROVIDER, providerNamed, type Provider } from '@thinkering/core'
 import { getSetting, setSetting } from '@thinkering/db'
 import { Platform } from 'react-native'
 import { db } from '@/db'
@@ -46,6 +47,28 @@ export const BUILD_AI_MODE: AiMode =
  */
 export const DEV_TOOLS: boolean =
   __DEV__ || BUILD_AI_MODE === 'fixture' || process.env.EXPO_PUBLIC_DEV_TOOLS === 'true'
+
+/**
+ * Who answers the proxy this build talks to (docs/04 §Providers), so the app
+ * knows what it can ask of it. Set with `EXPO_PUBLIC_PROXY_PROVIDER` to match
+ * the deployment at `EXPO_PUBLIC_API_URL`; unset, Anthropic. A name that isn't
+ * a provider reads as the default rather than stopping the app.
+ */
+export const PROXY_PROVIDER: Provider =
+  providerNamed(process.env.EXPO_PUBLIC_PROXY_PROVIDER) ?? DEFAULT_PROVIDER
+
+/** The provider a mode's calls reach: the proxy's, or Anthropic with a BYO key. */
+export function providerFor(mode: AiMode): Provider {
+  return mode === 'byok' ? ANTHROPIC : PROXY_PROVIDER
+}
+
+/**
+ * Whether resource searching (G4, G12) can run in the current mode. Fixture
+ * mode has recordings of both; otherwise it's the provider's to say.
+ */
+export function webSearchAvailable(mode: AiMode = getAiMode()): boolean {
+  return mode === 'fixture' || providerFor(mode).capabilities.webSearch
+}
 
 /** A `byok` left over from before web lost it (or baked into a web bundle) reads as proxy. */
 export function getAiMode(): AiMode {

@@ -94,7 +94,22 @@ export {
   type AnthropicMessagesBody,
   type AnthropicRequestFields,
 } from './providers/anthropic'
-export { DEFAULT_PROVIDER, PROVIDERS, modelFor } from './providers/registry'
+export {
+  DEFAULT_PROVIDER,
+  PROVIDERS,
+  modelFor,
+  providerNamed,
+  supportsKind,
+} from './providers/registry'
+export {
+  DEEPSEEK,
+  openAiChatBody,
+  openAiChatReader,
+  openAiChatRequestFields,
+  readOpenAiChatResponse,
+  type OpenAiChatBody,
+  type OpenAiChatRequestFields,
+} from './providers/openai-chat'
 export {
   modelRequestFields,
   SEARCH_DEADLINE_MS,
