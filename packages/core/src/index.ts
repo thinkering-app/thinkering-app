@@ -129,16 +129,7 @@ export {
   pageCountRange,
   type CheckIssue,
 } from './prompts/checks'
-export {
-  SseParser,
-  accumulateEvent,
-  addEvent,
-  emptyAccumulator,
-  emptyTotals,
-  type SseEvent,
-  type StreamAccumulator,
-  type StreamTotals,
-} from './streaming/sse'
+export { SseParser, addEvent, emptyTotals, type SseEvent, type StreamTotals } from './streaming/sse'
 export { sseFrame, toWireEvent, WIRE_DONE, WIRE_ERROR, type WireEvent } from './streaming/wire'
 export { extractPartialActivityDoc, type PartialActivityDoc } from './streaming/partial-doc'
 export { extractPartialPath, type PartialPath, type PathGoal } from './streaming/partial-path'

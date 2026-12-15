@@ -4,7 +4,7 @@ import { extractJsonText } from './json'
 import { extractPartialBlocks } from './partial-blocks'
 import { extractPartialActivityDoc } from './partial-doc'
 import { extractPartialPath } from './partial-path'
-import { accumulateEvent, emptyAccumulator, SseParser } from './sse'
+import { SseParser } from './sse'
 
 describe('SseParser', () => {
   it('assembles events across arbitrary chunk boundaries', () => {
@@ -20,29 +20,6 @@ describe('SseParser', () => {
       { event: 'message_start', data: '{"a":1}' },
       { event: 'content_block_delta', data: '{"b":2}' },
     ])
-  })
-
-  it('accumulates text and usage from anthropic stream events', () => {
-    let acc = emptyAccumulator()
-    acc = accumulateEvent(acc, 'message_start', { message: { usage: { input_tokens: 500 } } })
-    acc = accumulateEvent(acc, 'content_block_delta', {
-      delta: { type: 'text_delta', text: '{"na' },
-    })
-    acc = accumulateEvent(acc, 'content_block_delta', {
-      delta: { type: 'text_delta', text: 'me":"x"}' },
-    })
-    acc = accumulateEvent(acc, 'message_delta', {
-      usage: { output_tokens: 42 },
-      delta: { stop_reason: 'end_turn' },
-    })
-    acc = accumulateEvent(acc, 'message_stop', {})
-    expect(acc).toEqual({
-      text: '{"name":"x"}',
-      inputTokens: 500,
-      outputTokens: 42,
-      done: true,
-      stopReason: 'end_turn',
-    })
   })
 })
 

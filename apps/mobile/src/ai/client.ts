@@ -1,19 +1,21 @@
 import { fetch } from 'expo/fetch'
 import {
-  accumulateEvent,
+  addEvent,
+  anthropicMessagesBody,
   latencyBucket,
   modelFor,
-  emptyAccumulator,
+  emptyTotals,
   extractJsonText,
   fixtureDocForGoal,
   getPromptTemplate,
-  modelRequestFields,
   parseActivityDoc,
   RECORDED_RESPONSES,
   renderPrompt,
+  readAnthropicEvent,
   SEARCH_DEADLINE_MS,
-  serverToolError,
   SseParser,
+  WIRE_ERROR,
+  withRepairTurn,
   type AiErrorType,
   type AnyPromptTemplate,
   type Language,
@@ -463,22 +465,6 @@ async function byokCall(
       'byok_auth',
     )
 
-  const messages: { role: 'user' | 'assistant'; content: string }[] = rendered.messages.map(
-    (m) => ({
-      role: m.role,
-      content: m.content,
-    }),
-  )
-  if (repair) {
-    messages.push(
-      { role: 'assistant', content: repair.previousText },
-      {
-        role: 'user',
-        content: `That response failed validation:\n${repair.issues.map((i) => `- ${i}`).join('\n')}\nRe-emit the complete corrected JSON object only.`,
-      },
-    )
-  }
-
   // A searching call stops at the proxy's deadline here too: it is the
   // learner's own key paying for a search that has stalled (docs/04).
   const deadline = new AbortController()
@@ -493,7 +479,13 @@ async function byokCall(
   opts.signal?.addEventListener('abort', forwardAbort)
   if (opts.signal?.aborted) deadline.abort()
   try {
-    return await byokStream(template, rendered, messages, apiKey, deadline.signal, opts)
+    return await byokStream(
+      template,
+      withRepairTurn(rendered, repair),
+      apiKey,
+      deadline.signal,
+      opts,
+    )
   } catch (e) {
     if (!timedOut) throw e
     throw markSearchFailed(new Error('web search stopped at its deadline'))
@@ -506,7 +498,6 @@ async function byokCall(
 async function byokStream(
   template: AnyPromptTemplate,
   rendered: RenderedPrompt,
-  messages: { role: 'user' | 'assistant'; content: string }[],
   apiKey: string,
   signal: AbortSignal,
   opts: AiCallOptions,
@@ -520,18 +511,8 @@ async function byokStream(
       'x-api-key': apiKey,
       'anthropic-version': '2023-06-01',
     },
-    body: JSON.stringify({
-      // Model, limits, thinking, sampling and tools — the same fields the
-      // proxy sends (packages/core/src/prompts/request.ts).
-      ...modelRequestFields(template),
-      system: rendered.system.map((b) => ({
-        type: 'text',
-        text: b.text,
-        ...(b.cache ? { cache_control: { type: 'ephemeral' } } : {}),
-      })),
-      messages,
-      stream: true,
-    }),
+    // The same body the proxy sends (packages/core/src/providers/anthropic.ts).
+    body: JSON.stringify({ ...anthropicMessagesBody(template, rendered), stream: true }),
     signal,
   }).catch((e: Error) => {
     throw withErrorType(e, 'network')
@@ -547,13 +528,16 @@ async function byokStream(
 
 // ── shared SSE consumption ───────────────────────────────────────────────────
 
+/**
+ * Reads the proxy's stream or Anthropic's own (BYO key) with one reader: the
+ * proxy's is a subset of Anthropic's event shapes (packages/core/src/streaming/wire.ts).
+ */
 async function consumeSse(res: Response, opts: AiCallOptions): Promise<Execution> {
   if (!res.body) throw withErrorType(new Error('no response stream'), 'upstream')
   const reader = res.body.getReader()
   const decoder = new TextDecoder()
   const parser = new SseParser()
-  let acc = emptyAccumulator()
-  let model = ''
+  let totals = emptyTotals()
 
   for (;;) {
     const { done, value } = await reader.read().catch((e: Error) => {
@@ -562,7 +546,7 @@ async function consumeSse(res: Response, opts: AiCallOptions): Promise<Execution
     })
     if (done) break
     for (const event of parser.push(decoder.decode(value, { stream: true }))) {
-      if (event.event === 'proxy_error') {
+      if (event.event === WIRE_ERROR) {
         // `search_unavailable` (apps/web/app/api/ai/route.ts) is the proxy
         // saying the web search itself failed. Retrying runs the searches
         // again into the same outage, so it is the one stream error that is
@@ -580,29 +564,25 @@ async function consumeSse(res: Response, opts: AiCallOptions): Promise<Execution
       } catch {
         // ignore malformed frames
       }
-      if (event.event === 'message_start') {
-        model = (data as { message?: { model?: string } }).message?.model ?? model
-      }
+      const read = readAnthropicEvent(event.event, data)
+      if (read === undefined) continue
       // The first failed search ends the call, as in the proxy: the model
       // would otherwise keep searching into the same error on the learner's
       // budget. Cancelling the read closes the connection, which stops it.
-      if (event.event === 'content_block_start') {
-        const code = serverToolError((data as { content_block?: unknown }).content_block)
-        if (code !== undefined) {
-          void reader.cancel()
-          throw markSearchFailed(new Error(`web search failed: ${code}`))
-        }
+      if (read.type === 'tool_error') {
+        void reader.cancel()
+        throw markSearchFailed(new Error(`web search failed: ${read.code}`))
       }
-      const next = accumulateEvent(acc, event.event, data)
-      if (next.text !== acc.text && opts.onText) opts.onText(next.text)
-      acc = next
+      const next = addEvent(totals, read)
+      if (next.text !== totals.text && opts.onText) opts.onText(next.text)
+      totals = next
     }
   }
 
   return {
-    text: acc.text,
-    model: model || 'unknown',
-    inputTokens: acc.inputTokens,
-    outputTokens: acc.outputTokens,
+    text: totals.text,
+    model: totals.model || 'unknown',
+    inputTokens: totals.inputTokens,
+    outputTokens: totals.outputTokens,
   }
 }
