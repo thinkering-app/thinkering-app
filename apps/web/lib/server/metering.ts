@@ -1,4 +1,4 @@
-import { ANTHROPIC, OUTPUT_TOKEN_WEIGHT, weightedTokens } from '@thinkering/core'
+import { OUTPUT_TOKEN_WEIGHT, weightedTokens, type Provider } from '@thinkering/core'
 import type { TokenTotals, UsageAfter, UsageDelta, UsageRecord } from './store'
 
 /**
@@ -28,12 +28,6 @@ export const GLOBAL_DAILY_BUDGET_WEIGHTED =
 /** Percentages of the proxy-wide cap that email an alert, each at most once a UTC day. */
 export const SPEND_ALERT_LEVELS = [50, 90, 100] as const
 export type SpendAlertLevel = (typeof SPEND_ALERT_LEVELS)[number]
-
-/**
- * List prices, USD per million tokens, from the provider entry. Only for the
- * rough dollar figure in alerts: most calls are strong-tier, so it runs high.
- */
-export const APPROX_USD_PER_MTOK = ANTHROPIC.approxUsdPerMtok
 
 /** Counts repair round-trips across kinds; its burst limit is in BURST_LIMITS. */
 export const REPAIR_COUNTER = 'repair'
@@ -79,12 +73,13 @@ export function spendAlertLevel(total: TokenTotals): SpendAlertLevel | undefined
   return SPEND_ALERT_LEVELS.findLast((level) => percent >= level)
 }
 
-export function approxUsd(total: TokenTotals): number {
-  return (
-    (total.inputTokens * APPROX_USD_PER_MTOK.input +
-      total.outputTokens * APPROX_USD_PER_MTOK.output) /
-    1_000_000
-  )
+/**
+ * A rough dollar figure for alerts, at the provider's strong-tier list prices:
+ * most calls are strong, so it runs high.
+ */
+export function approxUsd(total: TokenTotals, provider: Provider): number {
+  const price = provider.approxUsdPerMtok
+  return (total.inputTokens * price.input + total.outputTokens * price.output) / 1_000_000
 }
 
 export function utcDayOf(nowMs: number): string {

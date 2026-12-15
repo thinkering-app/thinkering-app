@@ -16,9 +16,10 @@ export async function alertOnSpend(day: string, total: TokenTotals): Promise<voi
   const level = spendAlertLevel(total)
   if (level === undefined) return
   try {
-    if (!(await getDeps().store.claimSpendAlert(day, level))) return
+    const { store, provider } = getDeps()
+    if (!(await store.claimSpendAlert(day, level))) return
     const lines = [
-      `On ${day} (UTC) the AI proxy has used ${format(weightedUsed(total))} of ${format(GLOBAL_DAILY_BUDGET_WEIGHTED)} weighted tokens, about $${approxUsd(total).toFixed(2)}.`,
+      `On ${day} (UTC) the AI proxy has used ${format(weightedUsed(total))} of ${format(GLOBAL_DAILY_BUDGET_WEIGHTED)} weighted tokens, about $${approxUsd(total, provider).toFixed(2)}.`,
       level === 100
         ? 'AI requests are refused for every device until 00:00 UTC.'
         : 'At 100%, AI requests are refused for every device until 00:00 UTC.',
