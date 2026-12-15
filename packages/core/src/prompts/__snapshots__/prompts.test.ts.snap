@@ -290,6 +290,17 @@ exports[`prompt templates > activity.generate sends stable request fields (snaps
 }
 `;
 
+exports[`prompt templates > activity.generate sends stable request fields to DeepSeek (snapshot) 1`] = `
+{
+  "max_tokens": 16000,
+  "model": "deepseek-v4-pro",
+  "reasoning_effort": "high",
+  "response_format": {
+    "type": "json_object",
+  },
+}
+`;
+
 exports[`prompt templates > activity.question renders stably (snapshot) 1`] = `
 {
   "messages": [
@@ -410,6 +421,17 @@ exports[`prompt templates > activity.question sends stable request fields (snaps
 }
 `;
 
+exports[`prompt templates > activity.question sends stable request fields to DeepSeek (snapshot) 1`] = `
+{
+  "max_tokens": 8000,
+  "model": "deepseek-v4-pro",
+  "reasoning_effort": "low",
+  "response_format": {
+    "type": "json_object",
+  },
+}
+`;
+
 exports[`prompt templates > activity.review renders stably (snapshot) 1`] = `
 {
   "messages": [
@@ -510,6 +532,18 @@ exports[`prompt templates > activity.review sends stable request fields (snapsho
 }
 `;
 
+exports[`prompt templates > activity.review sends stable request fields to DeepSeek (snapshot) 1`] = `
+{
+  "max_tokens": 1200,
+  "model": "deepseek-flash",
+  "reasoning_effort": "none",
+  "response_format": {
+    "type": "json_object",
+  },
+  "temperature": 0.6,
+}
+`;
+
 exports[`prompt templates > intake.approach renders stably (snapshot) 1`] = `
 {
   "messages": [
@@ -584,6 +618,17 @@ exports[`prompt templates > intake.approach sends stable request fields (snapsho
 }
 `;
 
+exports[`prompt templates > intake.approach sends stable request fields to DeepSeek (snapshot) 1`] = `
+{
+  "max_tokens": 8000,
+  "model": "deepseek-v4-pro",
+  "reasoning_effort": "low",
+  "response_format": {
+    "type": "json_object",
+  },
+}
+`;
+
 exports[`prompt templates > intake.outcomes renders stably (snapshot) 1`] = `
 {
   "messages": [
@@ -645,6 +690,17 @@ exports[`prompt templates > intake.outcomes sends stable request fields (snapsho
   },
   "thinking": {
     "type": "adaptive",
+  },
+}
+`;
+
+exports[`prompt templates > intake.outcomes sends stable request fields to DeepSeek (snapshot) 1`] = `
+{
+  "max_tokens": 8000,
+  "model": "deepseek-v4-pro",
+  "reasoning_effort": "low",
+  "response_format": {
+    "type": "json_object",
   },
 }
 `;
@@ -737,6 +793,17 @@ exports[`prompt templates > intake.path sends stable request fields (snapshot) 1
 }
 `;
 
+exports[`prompt templates > intake.path sends stable request fields to DeepSeek (snapshot) 1`] = `
+{
+  "max_tokens": 16000,
+  "model": "deepseek-v4-pro",
+  "reasoning_effort": "medium",
+  "response_format": {
+    "type": "json_object",
+  },
+}
+`;
+
 exports[`prompt templates > intake.topicOptions renders stably (snapshot) 1`] = `
 {
   "messages": [
@@ -803,6 +870,17 @@ exports[`prompt templates > intake.topicOptions sends stable request fields (sna
   },
   "thinking": {
     "type": "adaptive",
+  },
+}
+`;
+
+exports[`prompt templates > intake.topicOptions sends stable request fields to DeepSeek (snapshot) 1`] = `
+{
+  "max_tokens": 8000,
+  "model": "deepseek-v4-pro",
+  "reasoning_effort": "low",
+  "response_format": {
+    "type": "json_object",
   },
 }
 `;
@@ -896,6 +974,18 @@ exports[`prompt templates > path.suggestGoals sends stable request fields (snaps
 }
 `;
 
+exports[`prompt templates > path.suggestGoals sends stable request fields to DeepSeek (snapshot) 1`] = `
+{
+  "max_tokens": 1200,
+  "model": "deepseek-flash",
+  "reasoning_effort": "none",
+  "response_format": {
+    "type": "json_object",
+  },
+  "temperature": 0.7,
+}
+`;
+
 exports[`prompt templates > reflect.open renders stably (snapshot) 1`] = `
 {
   "messages": [
@@ -971,6 +1061,18 @@ exports[`prompt templates > reflect.open sends stable request fields (snapshot) 
 {
   "max_tokens": 300,
   "model": "claude-haiku-4-5",
+  "temperature": 0.3,
+}
+`;
+
+exports[`prompt templates > reflect.open sends stable request fields to DeepSeek (snapshot) 1`] = `
+{
+  "max_tokens": 300,
+  "model": "deepseek-flash",
+  "reasoning_effort": "none",
+  "response_format": {
+    "type": "json_object",
+  },
   "temperature": 0.3,
 }
 `;
@@ -1089,6 +1191,17 @@ exports[`prompt templates > reflect.update sends stable request fields (snapshot
 }
 `;
 
+exports[`prompt templates > reflect.update sends stable request fields to DeepSeek (snapshot) 1`] = `
+{
+  "max_tokens": 8000,
+  "model": "deepseek-v4-pro",
+  "reasoning_effort": "low",
+  "response_format": {
+    "type": "json_object",
+  },
+}
+`;
+
 exports[`prompt templates > resource.describe renders stably (snapshot) 1`] = `
 {
   "messages": [
@@ -1160,6 +1273,18 @@ exports[`prompt templates > resource.describe sends stable request fields (snaps
 {
   "max_tokens": 1200,
   "model": "claude-haiku-4-5",
+  "temperature": 0.2,
+}
+`;
+
+exports[`prompt templates > resource.describe sends stable request fields to DeepSeek (snapshot) 1`] = `
+{
+  "max_tokens": 1200,
+  "model": "deepseek-flash",
+  "reasoning_effort": "none",
+  "response_format": {
+    "type": "json_object",
+  },
   "temperature": 0.2,
 }
 `;
@@ -1283,6 +1408,17 @@ exports[`prompt templates > resources.more sends stable request fields (snapshot
 }
 `;
 
+exports[`prompt templates > resources.more sends stable request fields to DeepSeek (snapshot) 1`] = `
+{
+  "max_tokens": 16000,
+  "model": "deepseek-v4-pro",
+  "reasoning_effort": "medium",
+  "response_format": {
+    "type": "json_object",
+  },
+}
+`;
+
 exports[`prompt templates > resources.search renders stably (snapshot) 1`] = `
 {
   "messages": [
@@ -1396,6 +1532,17 @@ exports[`prompt templates > resources.search sends stable request fields (snapsh
       "type": "web_search_20260209",
     },
   ],
+}
+`;
+
+exports[`prompt templates > resources.search sends stable request fields to DeepSeek (snapshot) 1`] = `
+{
+  "max_tokens": 16000,
+  "model": "deepseek-v4-pro",
+  "reasoning_effort": "low",
+  "response_format": {
+    "type": "json_object",
+  },
 }
 `;
 
@@ -1591,6 +1738,18 @@ exports[`prompt templates > routine.customize sends stable request fields (snaps
 {
   "max_tokens": 800,
   "model": "claude-haiku-4-5",
+  "temperature": 0.2,
+}
+`;
+
+exports[`prompt templates > routine.customize sends stable request fields to DeepSeek (snapshot) 1`] = `
+{
+  "max_tokens": 800,
+  "model": "deepseek-flash",
+  "reasoning_effort": "none",
+  "response_format": {
+    "type": "json_object",
+  },
   "temperature": 0.2,
 }
 `;
@@ -1814,6 +1973,18 @@ exports[`prompt templates > today.plan sends stable request fields (snapshot) 1`
 {
   "max_tokens": 1500,
   "model": "claude-haiku-4-5",
+  "temperature": 0.7,
+}
+`;
+
+exports[`prompt templates > today.plan sends stable request fields to DeepSeek (snapshot) 1`] = `
+{
+  "max_tokens": 1500,
+  "model": "deepseek-flash",
+  "reasoning_effort": "none",
+  "response_format": {
+    "type": "json_object",
+  },
   "temperature": 0.7,
 }
 `;

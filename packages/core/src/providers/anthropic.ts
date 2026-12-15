@@ -12,10 +12,13 @@ import type { Provider, ProviderEvent } from './types'
 export const ANTHROPIC: Provider = {
   id: 'anthropic',
   protocol: 'anthropic-messages',
+  endpoint: 'https://api.anthropic.com/v1/messages',
+  apiKeyEnv: 'ANTHROPIC_API_KEY',
   models: {
     strong: 'claude-sonnet-5',
     fast: 'claude-haiku-4-5',
   },
+  capabilities: { webSearch: true },
   // Sonnet 5 list prices.
   approxUsdPerMtok: { input: 2, output: 10 },
 }
@@ -110,7 +113,7 @@ export function readAnthropicEvent(type: string, data: unknown): ProviderEvent |
     message?: { model?: string; usage?: { input_tokens?: number } }
     content_block?: unknown
     delta?: { type?: string; text?: string; thinking?: string; stop_reason?: string | null }
-    usage?: { output_tokens?: number }
+    usage?: { input_tokens?: number; output_tokens?: number }
   }
   switch (type) {
     case 'message_start':
@@ -134,8 +137,13 @@ export function readAnthropicEvent(type: string, data: unknown): ProviderEvent |
         return { type: 'reasoning', chars: d.delta.thinking.length }
       return undefined
     case 'message_delta':
+      // Counts here are cumulative. Input tokens appear when the stream
+      // reports them at the end: the proxy's own stream does for a provider
+      // that only counts input then, and Anthropic does for a call whose
+      // server tools ran more turns than `message_start` knew of.
       return {
         type: 'usage',
+        ...(d.usage?.input_tokens !== undefined ? { inputTokens: d.usage.input_tokens } : {}),
         ...(d.usage?.output_tokens !== undefined ? { outputTokens: d.usage.output_tokens } : {}),
         ...(d.delta?.stop_reason ? { stopReason: d.delta.stop_reason } : {}),
       }
