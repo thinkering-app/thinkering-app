@@ -1,44 +1,47 @@
-import { modelFor } from '../providers/registry'
-import type { AnyPromptTemplate, PromptEffort } from './types'
+import { anthropicRequestFields, type AnthropicRequestFields } from '../providers/anthropic'
+import { DEFAULT_PROVIDER } from '../providers/registry'
+import type { Provider } from '../providers/types'
+import type { AnyPromptTemplate, RenderedPrompt } from './types'
 
 /**
- * The Messages API fields a template decides — model, limits, thinking,
- * sampling, server tools — in wire shape. The proxy, the BYO-key client and the
- * prompt scripts all spread this, so a live run is the call the app makes; each
- * caller adds only its own system/messages/stream. Plain JSON: packages/core
- * has no SDK dependency.
+ * The request fields a template decides — model, limits, thinking, sampling,
+ * server tools — in the provider's wire shape (docs/04 §Providers). The proxy,
+ * the BYO-key client and the prompt scripts all build from this, so a live run
+ * is the call the app makes; each caller adds only its own messages and stream
+ * flag. Plain JSON: packages/core has no SDK dependency.
  */
-export interface ModelRequestFields {
-  model: string
-  max_tokens: number
-  thinking?: { type: 'adaptive' }
-  output_config?: { effort: PromptEffort }
-  temperature?: number
-  tools?: { type: 'web_search_20260209'; name: 'web_search'; max_uses: number }[]
+export type ModelRequestFields = AnthropicRequestFields
+
+export function modelRequestFields(
+  template: AnyPromptTemplate,
+  provider: Provider = DEFAULT_PROVIDER,
+): ModelRequestFields {
+  switch (provider.protocol) {
+    case 'anthropic-messages':
+      return anthropicRequestFields(template, provider)
+  }
 }
 
-export function modelRequestFields(template: AnyPromptTemplate): ModelRequestFields {
+/**
+ * The repair round-trip (docs/04 §Failure handling): the invalid output and
+ * its validation errors appended as two more turns. Built here so the proxy
+ * and the BYO-key client send the same words.
+ */
+export function withRepairTurn(
+  rendered: RenderedPrompt,
+  repair: { previousText: string; issues: readonly string[] } | undefined,
+): RenderedPrompt {
+  if (!repair) return rendered
   return {
-    model: modelFor(template),
-    max_tokens: template.maxTokens,
-    ...(template.effort
-      ? { thinking: { type: 'adaptive' as const }, output_config: { effort: template.effort } }
-      : {}),
-    // Sonnet 5 rejects sampling parameters; temperature is haiku-only.
-    ...(template.tier === 'fast' && template.temperature !== undefined
-      ? { temperature: template.temperature }
-      : {}),
-    ...(template.tools?.webSearch
-      ? {
-          tools: [
-            {
-              type: 'web_search_20260209' as const,
-              name: 'web_search' as const,
-              max_uses: template.tools.webSearch.maxUses,
-            },
-          ],
-        }
-      : {}),
+    ...rendered,
+    messages: [
+      ...rendered.messages,
+      { role: 'assistant', content: repair.previousText },
+      {
+        role: 'user',
+        content: `That response failed validation:\n${repair.issues.map((i) => `- ${i}`).join('\n')}\nRe-emit the complete corrected JSON object only.`,
+      },
+    ],
   }
 }
 
@@ -52,20 +55,3 @@ export function modelRequestFields(template: AnyPromptTemplate): ModelRequestFie
  * at low effort a good G4 search has taken under two and a half minutes.
  */
 export const SEARCH_DEADLINE_MS = 240_000
-
-/**
- * The error code of a failed server tool, if this content block is one.
- *
- * Server tools don't raise. A search that was rate limited or ran out of uses
- * comes back as a normal 200 whose tool-result block holds a single error
- * object instead of a list of results, so an outage is indistinguishable from
- * a good answer unless it is looked for. The first one ends the call: the
- * model otherwise keeps searching into the same error, paid for each time.
- */
-export function serverToolError(block: unknown): string | undefined {
-  const { type, content } = (block ?? {}) as { type?: string; content?: unknown }
-  if (type !== 'web_search_tool_result' && type !== 'web_fetch_tool_result') return undefined
-  // Success is a list of results; failure is one object carrying `error_code`.
-  if (content === null || typeof content !== 'object' || Array.isArray(content)) return undefined
-  return (content as { error_code?: string }).error_code ?? 'unknown'
-}

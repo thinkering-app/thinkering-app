@@ -6,7 +6,8 @@ import Anthropic from '@anthropic-ai/sdk'
 import { LANGUAGES, type Language } from '../src/language'
 import { renderPrompt } from '../src/prompts/language'
 import { getPromptTemplate } from '../src/prompts/registry'
-import { modelRequestFields, SEARCH_DEADLINE_MS, serverToolError } from '../src/prompts/request'
+import { anthropicMessagesBody, serverToolError } from '../src/providers/anthropic'
+import { SEARCH_DEADLINE_MS } from '../src/prompts/request'
 import { modelFor } from '../src/providers/registry'
 import type { AnyPromptTemplate } from '../src/prompts/types'
 
@@ -130,14 +131,8 @@ export async function runLive(
   const started = Date.now()
 
   const stream = client.messages.stream({
-    // Exactly the fields the proxy sends, so a live run is the app's call.
-    ...(modelRequestFields(template) as Omit<Anthropic.MessageStreamParams, 'messages'>),
-    system: rendered.system.map((b) => ({
-      type: 'text' as const,
-      text: b.text,
-      ...(b.cache ? { cache_control: { type: 'ephemeral' as const } } : {}),
-    })),
-    messages: rendered.messages.map((m) => ({ role: m.role, content: m.content })),
+    // Exactly the body the proxy sends, so a live run is the app's call.
+    ...(anthropicMessagesBody(template, rendered) as Anthropic.MessageStreamParams),
   })
 
   stream.on('text', (delta) => process.stderr.write(delta))

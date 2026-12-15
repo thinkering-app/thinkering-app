@@ -10,6 +10,9 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
 export const DEFAULT_PROVIDER: Provider = ANTHROPIC
 
 /** The model id a template's tier runs on, with this provider. */
-export function modelFor(template: Pick<AnyPromptTemplate, 'tier'>, provider = DEFAULT_PROVIDER) {
+export function modelFor(
+  template: Pick<AnyPromptTemplate, 'tier'>,
+  provider: Provider = DEFAULT_PROVIDER,
+): string {
   return provider.models[template.tier]
 }

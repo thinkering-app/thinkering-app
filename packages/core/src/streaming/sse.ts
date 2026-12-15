@@ -1,7 +1,9 @@
+import type { ProviderEvent } from '../providers/types'
+
 /**
  * Incremental SSE parsing for the proxy's `/api/ai` stream (and Anthropic's
- * own SSE in BYO-key mode — same wire format). Pure: feed it decoded chunks,
- * it emits complete events.
+ * own SSE in BYO-key mode, which the proxy's is a subset of). Pure: feed it
+ * decoded chunks, it emits complete events.
  */
 
 export interface SseEvent {
@@ -29,6 +31,51 @@ export class SseParser {
       if (dataLines.length > 0) events.push({ event, data: dataLines.join('\n') })
     }
     return events
+  }
+}
+
+/**
+ * What a streamed generation adds up to: the output text, the model that
+ * answered and its token counts, read from provider events (docs/04
+ * §Providers), whichever provider sent them.
+ */
+export interface StreamTotals {
+  text: string
+  model: string | undefined
+  inputTokens: number
+  outputTokens: number
+  stopReason: string | undefined
+}
+
+export function emptyTotals(): StreamTotals {
+  return {
+    text: '',
+    model: undefined,
+    inputTokens: 0,
+    outputTokens: 0,
+    stopReason: undefined,
+  }
+}
+
+export function addEvent(totals: StreamTotals, e: ProviderEvent): StreamTotals {
+  switch (e.type) {
+    case 'start':
+      return {
+        ...totals,
+        model: e.model ?? totals.model,
+        inputTokens: e.inputTokens ?? totals.inputTokens,
+      }
+    case 'text':
+      return { ...totals, text: totals.text + e.text }
+    case 'usage':
+      return {
+        ...totals,
+        outputTokens: e.outputTokens ?? totals.outputTokens,
+        stopReason: e.stopReason ?? totals.stopReason,
+      }
+    case 'reasoning':
+    case 'tool_error':
+      return totals
   }
 }
 
