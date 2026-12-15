@@ -10,18 +10,22 @@ import { join } from 'node:path'
 import { loadFixtures, parseScriptArgs, pkgRoot, requireTemplate, runLive } from './prompt-lib'
 import { extractJsonText } from '../src/streaming/json'
 
-const { kind, only, language, record } = parseScriptArgs(process.argv.slice(2))
+const { kind, only, language, provider, record } = parseScriptArgs(process.argv.slice(2))
 const template = requireTemplate(kind)
 if (record && language !== 'en') {
   console.error('--record is English only: recordings back fixture mode and the tests')
   process.exit(1)
 }
+if (record && provider.id !== 'anthropic') {
+  console.error("--record is Anthropic only: recordings are the default provider's answers")
+  process.exit(1)
+}
 
 for (const fixture of loadFixtures(template.kind, only)) {
   console.error(
-    `\n── ${template.kind} · ${fixture.name} · tier=${template.tier} v${template.version} · ${language} ──`,
+    `\n── ${template.kind} · ${fixture.name} · ${provider.id} ${template.tier} v${template.version} · ${language} ──`,
   )
-  const result = await runLive(template, fixture.params, language)
+  const result = await runLive(template, fixture.params, language, provider)
 
   if (result.stopped) {
     console.log(`${fixture.name}: STOPPED (${result.stopped}) · ${result.latencyMs}ms`)
