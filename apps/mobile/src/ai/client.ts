@@ -27,7 +27,7 @@ import { db, repoContext } from '@/db'
 import { currentLanguage } from '@/i18n'
 import { signedHeaders } from './device'
 import { KEYS, secureGet } from './secure-store'
-import { API_BASE_URL, getAiMode, type AiMode } from './settings'
+import { API_BASE_URL, getAiMode, providerFor, type AiMode } from './settings'
 
 /**
  * The one way the app talks to a model (docs/02 §AI access, docs/04): same
@@ -181,7 +181,7 @@ export async function callAi<T = unknown>(
   ) => {
     logLlmCall(db, repoContext, {
       kind,
-      model: execution?.model ?? modelFor(template),
+      model: execution?.model ?? modelFor(template, providerFor(mode)),
       interestId: opts.interestId ?? null,
       activityId: opts.activityId ?? null,
       request: rendered,
@@ -210,7 +210,7 @@ export async function callAi<T = unknown>(
       const errorType = status === 'ok' ? 'none' : aiErrorType(failure)
       track('ai_call', {
         kind,
-        model: execution?.model ?? modelFor(template),
+        model: execution?.model ?? modelFor(template, providerFor(mode)),
         latency_bucket: latencyBucket(latencyMs),
         status: status === 'ok' ? 'ok' : errorType === 'rate_limited' ? 'rate_limited' : 'error',
         error_type: errorType,

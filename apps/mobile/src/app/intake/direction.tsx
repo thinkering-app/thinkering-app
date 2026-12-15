@@ -10,7 +10,7 @@ import { useIntake } from '@/intake/context'
 import { GenerationError } from '@/components/generation-error'
 import { selectOnArrival } from '@/interests/selection'
 import { PrimaryAction, StepScreen } from '@/intake/step-screen'
-import { AUTO_SEED_RESOURCES, seedResources } from '@/resources/seed'
+import { autoSeedResources, seedResources } from '@/resources/seed'
 import { colors } from '@/theme/tokens'
 
 /**
@@ -52,9 +52,9 @@ export default function DirectionStep() {
     // Today plans the day and writes its cards ahead on arrival. G4 searches
     // for resources from here, fully in the background: nobody is waiting on
     // it, so a failure is silent and the resources simply don't appear. On the
-    // web it doesn't run at all; there, resources are the links the learner
-    // adds (AUTO_SEED_RESOURCES, FIND_MORE_ENABLED).
-    if (AUTO_SEED_RESOURCES) {
+    // web, or with a provider that can't search, it doesn't run at all; there,
+    // resources are the links the learner adds (autoSeedResources).
+    if (autoSeedResources()) {
       seedResources(interestId).catch((e: unknown) => {
         if (__DEV__) console.warn('[resources] seeding failed', e)
       })
