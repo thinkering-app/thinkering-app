@@ -69,7 +69,7 @@ Don't run `pnpm e2e` while iterating. The Maestro flows are a pre-release check 
 
 **Database.** Edit `packages/db/src/schema.ts`, run `generate`, then `snapshot`, and commit the SQL, the `meta/` files, `migrations.js` and the new snapshot together. Migrations are additive-first; a test fails on any drop, rename or retype that isn't in its commented allowlist. Never edit an applied migration. Every synced table carries `updated_at` and `deleted_at`: soft-delete, never hard-delete synced rows. IDs are UUIDv7 generated client-side. Timestamps are epoch ms UTC, and day boundaries use the device's local timezone.
 
-**Prompts.** One template per kind in `packages/core/src/prompts/kinds/`, registered in `registry.ts`. Request fields (model, limits, thinking, tools) come only from `modelRequestFields` — never build them at a call site. A Sonnet kind states its `effort` and leaves `maxTokens` room for thinking plus output (`docs/04` §Thinking). On any change:
+**Prompts.** One template per kind in `packages/core/src/prompts/kinds/`, registered in `registry.ts`. Request fields (model, limits, thinking, tools) come only from `modelRequestFields` — never build them at a call site. A strong-tier kind states its `effort` and leaves `maxTokens` room for thinking plus output (`docs/04` §Thinking). On any change:
 
 - Bump the template's `version`.
 - Review the prompt snapshot diff and update it with vitest `-u`. The diff is the review: it shows exactly what the model will now be sent.
