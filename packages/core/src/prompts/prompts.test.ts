@@ -4,7 +4,7 @@ import { languageInstructions } from './language'
 import { SHARED_PREAMBLE } from './preamble'
 import { getPromptTemplate, PROMPTS, type ImplementedKind } from './registry'
 import { modelRequestFields } from './request'
-import { MODEL_IDS } from './types'
+import { modelFor } from '../providers/registry'
 
 const kinds = Object.keys(PROMPTS) as ImplementedKind[]
 
@@ -45,18 +45,18 @@ describe('prompt templates', () => {
     )
   })
 
-  it('every template has a version, a model with an id, and sane limits', () => {
+  it('every template has a version, a tier with a model, and sane limits', () => {
     for (const kind of kinds) {
       const t = PROMPTS[kind]
       expect(t.kind).toBe(kind)
       expect(t.version).toBeGreaterThanOrEqual(1)
-      expect(MODEL_IDS[t.model]).toBeTruthy()
+      expect(modelFor(t)).toBeTruthy()
       expect(t.maxTokens).toBeGreaterThan(0)
-      // Sonnet 5 rejects sampling params — temperature is haiku-only.
-      if (t.model === 'sonnet') expect(t.temperature).toBeUndefined()
-      // Sonnet 5 thinks unless told otherwise, inside maxTokens: every Sonnet
+      // Sonnet 5, the strong tier, rejects sampling params: temperature is fast-only.
+      if (t.tier === 'strong') expect(t.temperature).toBeUndefined()
+      // Sonnet 5 thinks unless told otherwise, inside maxTokens: every strong
       // kind states its effort (docs/04 §Thinking); Haiku 4.5 takes none.
-      if (t.model === 'sonnet') expect(t.effort, `${kind} needs an effort`).toBeDefined()
+      if (t.tier === 'strong') expect(t.effort, `${kind} needs an effort`).toBeDefined()
       else expect(t.effort).toBeUndefined()
     }
   })

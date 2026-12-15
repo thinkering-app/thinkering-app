@@ -48,7 +48,7 @@ export const activityReviewTemplate: PromptTemplate<ActivityReviewParams, Review
   //     The Activity Document format left with it: the page is prose now, and
   //     listing every block kind was an invitation to use them.
   version: 3,
-  model: 'haiku',
+  tier: 'fast',
   maxTokens: 1200,
   temperature: 0.6,
   paramsSchema: activityReviewParamsSchema,

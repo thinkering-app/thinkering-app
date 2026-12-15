@@ -57,7 +57,7 @@ export const intakePathTemplate: PromptTemplate<
   // it can be — it labels chips and tags across the app. v8: G1's brief adds
   // progress, practice and what good looks like.
   version: 8,
-  model: 'sonnet',
+  tier: 'strong',
   maxTokens: 16000,
   effort: 'medium',
   paramsSchema: intakePathParamsSchema,

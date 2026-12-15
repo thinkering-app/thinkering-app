@@ -35,7 +35,7 @@ Rules:
 export const activityQuestionTemplate: PromptTemplate<ActivityQuestionParams, QuestionOutput> = {
   kind: 'activity.question',
   version: 3,
-  model: 'sonnet',
+  tier: 'strong',
   maxTokens: 8000,
   effort: 'low',
   paramsSchema: activityQuestionParamsSchema,

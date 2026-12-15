@@ -74,7 +74,7 @@ export const todayPlanTemplate: PromptTemplate<
   // names a way of learning gets the matching item. v3: items fit the kind of
   // practice the goal needs — reps for skills, recall for concepts.
   version: 3,
-  model: 'haiku',
+  tier: 'fast',
   maxTokens: 1500,
   temperature: 0.7,
   paramsSchema: todayPlanParamsSchema,

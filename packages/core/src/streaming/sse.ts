@@ -1,7 +1,9 @@
+import type { ProviderEvent } from '../providers/types'
+
 /**
  * Incremental SSE parsing for the proxy's `/api/ai` stream (and Anthropic's
- * own SSE in BYO-key mode — same wire format). Pure: feed it decoded chunks,
- * it emits complete events.
+ * own SSE in BYO-key mode, which the proxy's is a subset of). Pure: feed it
+ * decoded chunks, it emits complete events.
  */
 
 export interface SseEvent {
@@ -33,49 +35,46 @@ export class SseParser {
 }
 
 /**
- * Accumulates Anthropic message-stream events (as JSON-parsed objects) into
- * the concatenated output text plus usage. Works on the raw event shapes the
- * proxy passes through.
+ * What a streamed generation adds up to: the output text, the model that
+ * answered and its token counts, read from provider events (docs/04
+ * §Providers), whichever provider sent them.
  */
-export interface StreamAccumulator {
+export interface StreamTotals {
   text: string
+  model: string | undefined
   inputTokens: number
   outputTokens: number
-  done: boolean
-  stopReason: string | null
+  stopReason: string | undefined
 }
 
-export function emptyAccumulator(): StreamAccumulator {
-  return { text: '', inputTokens: 0, outputTokens: 0, done: false, stopReason: null }
-}
-
-export function accumulateEvent(
-  acc: StreamAccumulator,
-  eventType: string,
-  data: unknown,
-): StreamAccumulator {
-  const d = data as {
-    message?: { usage?: { input_tokens?: number } }
-    delta?: { type?: string; text?: string; stop_reason?: string }
-    usage?: { output_tokens?: number }
+export function emptyTotals(): StreamTotals {
+  return {
+    text: '',
+    model: undefined,
+    inputTokens: 0,
+    outputTokens: 0,
+    stopReason: undefined,
   }
-  switch (eventType) {
-    case 'message_start':
-      return { ...acc, inputTokens: d.message?.usage?.input_tokens ?? acc.inputTokens }
-    case 'content_block_delta':
-      return d.delta?.type === 'text_delta' && typeof d.delta.text === 'string'
-        ? { ...acc, text: acc.text + d.delta.text }
-        : acc
-    case 'message_delta':
+}
+
+export function addEvent(totals: StreamTotals, e: ProviderEvent): StreamTotals {
+  switch (e.type) {
+    case 'start':
       return {
-        ...acc,
-        outputTokens: d.usage?.output_tokens ?? acc.outputTokens,
-        stopReason: d.delta?.stop_reason ?? acc.stopReason,
+        ...totals,
+        model: e.model ?? totals.model,
+        inputTokens: e.inputTokens ?? totals.inputTokens,
       }
-    case 'message_stop':
-    case 'done':
-      return { ...acc, done: true }
-    default:
-      return acc
+    case 'text':
+      return { ...totals, text: totals.text + e.text }
+    case 'usage':
+      return {
+        ...totals,
+        outputTokens: e.outputTokens ?? totals.outputTokens,
+        stopReason: e.stopReason ?? totals.stopReason,
+      }
+    case 'reasoning':
+    case 'tool_error':
+      return totals
   }
 }

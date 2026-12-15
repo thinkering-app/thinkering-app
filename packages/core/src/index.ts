@@ -84,10 +84,21 @@ export {
   type ResourceMedia,
 } from './activity/resources'
 export * from './prompts/types'
+export * from './providers/types'
+export {
+  ANTHROPIC,
+  anthropicMessagesBody,
+  anthropicRequestFields,
+  readAnthropicEvent,
+  serverToolError,
+  type AnthropicMessagesBody,
+  type AnthropicRequestFields,
+} from './providers/anthropic'
+export { DEFAULT_PROVIDER, PROVIDERS, modelFor } from './providers/registry'
 export {
   modelRequestFields,
   SEARCH_DEADLINE_MS,
-  serverToolError,
+  withRepairTurn,
   type ModelRequestFields,
 } from './prompts/request'
 export { languageInstructions, renderPrompt } from './prompts/language'
@@ -118,13 +129,8 @@ export {
   pageCountRange,
   type CheckIssue,
 } from './prompts/checks'
-export {
-  SseParser,
-  accumulateEvent,
-  emptyAccumulator,
-  type SseEvent,
-  type StreamAccumulator,
-} from './streaming/sse'
+export { SseParser, addEvent, emptyTotals, type SseEvent, type StreamTotals } from './streaming/sse'
+export { sseFrame, toWireEvent, WIRE_DONE, WIRE_ERROR, type WireEvent } from './streaming/wire'
 export { extractPartialActivityDoc, type PartialActivityDoc } from './streaming/partial-doc'
 export { extractPartialPath, type PartialPath, type PathGoal } from './streaming/partial-path'
 export { extractPartialBlocks } from './streaming/partial-blocks'

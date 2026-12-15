@@ -19,7 +19,7 @@ if (record && language !== 'en') {
 
 for (const fixture of loadFixtures(template.kind, only)) {
   console.error(
-    `\n── ${template.kind} · ${fixture.name} · model=${template.model} v${template.version} · ${language} ──`,
+    `\n── ${template.kind} · ${fixture.name} · tier=${template.tier} v${template.version} · ${language} ──`,
   )
   const result = await runLive(template, fixture.params, language)
 

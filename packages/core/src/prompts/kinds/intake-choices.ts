@@ -48,7 +48,7 @@ export const intakeChoicesTemplate: PromptTemplate<
 > = {
   kind: 'intake.choices',
   version: 1,
-  model: 'sonnet',
+  tier: 'strong',
   maxTokens: 8000,
   effort: 'low',
   paramsSchema: intakeChoicesParamsSchema,

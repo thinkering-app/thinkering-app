@@ -41,7 +41,7 @@ export const pathSuggestGoalsTemplate: PromptTemplate<
 > = {
   kind: 'path.suggestGoals',
   version: 2,
-  model: 'haiku',
+  tier: 'fast',
   maxTokens: 1200,
   temperature: 0.7,
   paramsSchema: pathSuggestGoalsParamsSchema,

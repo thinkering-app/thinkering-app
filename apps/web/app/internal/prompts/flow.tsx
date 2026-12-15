@@ -125,7 +125,7 @@ function Card({ kind, readsContext }: { kind: ImplementedKind; readsContext: boo
         {kind}
       </a>
       <p className="text-caption text-ink-soft">
-        {step.trigger} · {PROMPTS[kind].model}
+        {step.trigger} · {PROMPTS[kind].tier}
       </p>
       {step.from?.map((f) => (
         <p key={f.kind} className="mt-1.5 text-caption text-ink-soft">

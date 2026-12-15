@@ -1,16 +1,19 @@
-import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import {
   getPromptTemplate,
   LANGUAGES,
-  modelRequestFields,
+  modelFor,
   renderPrompt,
   SEARCH_DEADLINE_MS,
-  serverToolError,
-  type RenderedPrompt,
+  sseFrame,
+  toWireEvent,
+  WIRE_DONE,
+  WIRE_ERROR,
+  withRepairTurn,
 } from '@thinkering/core'
 import { verifyDeviceAuth } from '@/lib/server/auth'
 import { getDeps } from '@/lib/server/deps'
+import { anthropicClient } from '@/lib/server/model-client'
 import {
   budgetHeaders,
   checkBudget,
@@ -25,8 +28,10 @@ import type { UsageDelta } from '@/lib/server/store'
 
 /**
  * The AI proxy (docs/02 §AI access, docs/04). The client sends {kind, params},
- * never raw prompts — the server renders the same packages/core template and
- * streams Anthropic's SSE back. Prompt and response bodies are never logged.
+ * never raw prompts — the server renders the same packages/core template, calls
+ * the provider, and streams the answer back in the proxy's own format
+ * (packages/core/src/streaming/wire.ts). Prompt and response bodies are never
+ * logged.
  */
 
 export const maxDuration = 300
@@ -57,14 +62,6 @@ const CHARS_PER_OUTPUT_TOKEN = 3
  */
 const SEARCH_UNAVAILABLE = 'search_unavailable'
 
-function toolErrorOf(blocks: readonly unknown[]): string | undefined {
-  for (const block of blocks) {
-    const code = serverToolError(block)
-    if (code !== undefined) return code
-  }
-  return undefined
-}
-
 /** Named so `settle` records it as its own error type rather than a generic one. */
 function toolFailure(code: string): Error {
   const error = new Error(`server tool failed: ${code}`)
@@ -93,26 +90,6 @@ const bodySchema = z.object({
     })
     .optional(),
 })
-
-function toAnthropicRequest(
-  template: NonNullable<ReturnType<typeof getPromptTemplate>>,
-  rendered: RenderedPrompt,
-): Anthropic.MessageCreateParamsNonStreaming {
-  return {
-    // Model, limits, thinking, sampling and tools, shared with the BYO-key
-    // client and the prompt scripts (packages/core/src/prompts/request.ts).
-    ...(modelRequestFields(template) as Omit<
-      Anthropic.MessageCreateParamsNonStreaming,
-      'messages'
-    >),
-    system: rendered.system.map((b) => ({
-      type: 'text' as const,
-      text: b.text,
-      ...(b.cache ? { cache_control: { type: 'ephemeral' as const } } : {}),
-    })),
-    messages: rendered.messages.map((m) => ({ role: m.role, content: m.content })),
-  }
-}
 
 export async function POST(req: Request): Promise<Response> {
   const { store, anthropic, now, logAiCall } = getDeps()
@@ -171,25 +148,18 @@ export async function POST(req: Request): Promise<Response> {
     return Response.json({ error: 'invalid_params', issues: params.error.issues }, { status: 400 })
   }
 
-  const rendered = renderPrompt(template, params.data, body.data.language)
-  if (body.data.repair) {
-    rendered.messages = [
-      ...rendered.messages,
-      { role: 'assistant', content: body.data.repair.previousText },
-      {
-        role: 'user',
-        content: `That response failed validation:\n${body.data.repair.issues.map((i) => `- ${i}`).join('\n')}\nRe-emit the complete corrected JSON object only.`,
-      },
-    ]
-  }
-  const request = toAnthropicRequest(template, rendered)
-  const model = request.model
+  const rendered = withRepairTurn(
+    renderPrompt(template, params.data, body.data.language),
+    body.data.repair,
+  )
+  const client = anthropicClient(anthropic)
+  const model = modelFor(template, client.provider)
 
   // Reserve before calling: the call is counted and its most expensive outcome
   // held against the budget up front, so parallel requests see each other.
   // Settling afterwards swaps the held output for the real count.
   const day = utcDayOf(now())
-  const reservedOutput = request.max_tokens
+  const reservedOutput = template.maxTokens
   const reservation: UsageDelta = {
     counters: body.data.repair ? [template.kind, REPAIR_COUNTER] : [template.kind],
     calls: 1,
@@ -223,13 +193,13 @@ export async function POST(req: Request): Promise<Response> {
       }, SEARCH_DEADLINE_MS)
     : undefined
   /**
-   * The SDK retries 429s and 5xxs twice by default. On a kind that searches
-   * the web that turns one rate-limited call into three, each running its own
-   * searches and each billed — and the thing being rate limited is usually the
-   * search, so the retries fail the same way. These kinds surface the failure
-   * instead (docs/04 §Usage metering).
+   * Transports retry 429s and 5xxs by default. On a kind that searches the web
+   * that turns one rate-limited call into three, each running its own searches
+   * and each billed — and the thing being rate limited is usually the search,
+   * so the retries fail the same way. These kinds surface the failure instead
+   * (docs/04 §Usage metering).
    */
-  const requestOptions = searches ? { maxRetries: 0, signal: deadline.signal } : {}
+  const callOptions = searches ? { noRetries: true, signal: deadline.signal } : {}
 
   const started = now()
   let settled = false
@@ -280,35 +250,27 @@ export async function POST(req: Request): Promise<Response> {
 
   try {
     if (!body.data.stream) {
-      const message = await anthropic().messages.create(request, requestOptions)
-      const toolError = toolErrorOf(message.content)
-      if (toolError !== undefined) {
-        await settle(message.usage.input_tokens, message.usage.output_tokens, 'error', {
-          error: toolFailure(toolError),
+      const result = await client.complete(template, rendered, callOptions)
+      if (result.toolError !== undefined) {
+        await settle(result.inputTokens, result.outputTokens, 'error', {
+          error: toolFailure(result.toolError),
         })
         return Response.json({ error: SEARCH_UNAVAILABLE }, { status: 502, headers })
       }
-      const text = message.content
-        .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-        .map((b) => b.text)
-        .join('')
-      await settle(message.usage.input_tokens, message.usage.output_tokens, 'ok')
+      await settle(result.inputTokens, result.outputTokens, 'ok')
       return Response.json(
         {
-          text,
-          model: message.model,
-          stopReason: message.stop_reason,
-          usage: {
-            inputTokens: message.usage.input_tokens,
-            outputTokens: message.usage.output_tokens,
-          },
+          text: result.text,
+          model: result.model,
+          stopReason: result.stopReason,
+          usage: { inputTokens: result.inputTokens, outputTokens: result.outputTokens },
         },
         { headers },
       )
     }
 
-    // SSE passthrough: forward Anthropic's stream events as our own SSE lines.
-    const stream = await anthropic().messages.create({ ...request, stream: true }, requestOptions)
+    // The provider's events, sent on as the proxy's own stream (wire.ts).
+    const stream = await client.stream(template, rendered, callOptions)
     const encoder = new TextEncoder()
     let inputTokens = 0
     let outputTokens: number | undefined
@@ -326,7 +288,7 @@ export async function POST(req: Request): Promise<Response> {
         // settle below still has to run.
         const send = (event: string, data: unknown) => {
           try {
-            controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`))
+            controller.enqueue(encoder.encode(sseFrame(event, data)))
           } catch {
             // Closed by the client.
           }
@@ -335,20 +297,20 @@ export async function POST(req: Request): Promise<Response> {
         let broke: unknown
         try {
           for await (const event of stream) {
-            if (event.type === 'message_start') {
-              inputTokens = event.message.usage.input_tokens
-            } else if (event.type === 'message_delta') {
-              outputTokens = event.usage.output_tokens
-            } else if (event.type === 'content_block_delta') {
-              // Thinking is billed as output, so it counts too; the signature
-              // that follows it is a blob, not tokens.
-              if (event.delta.type === 'text_delta') streamedChars += event.delta.text.length
-              else if (event.delta.type === 'thinking_delta')
-                streamedChars += event.delta.thinking.length
-            } else if (event.type === 'content_block_start') {
-              toolError ??= serverToolError(event.content_block)
+            if (event.type === 'start') {
+              inputTokens = event.inputTokens ?? inputTokens
+            } else if (event.type === 'usage') {
+              outputTokens = event.outputTokens ?? outputTokens
+            } else if (event.type === 'text') {
+              streamedChars += event.text.length
+            } else if (event.type === 'reasoning') {
+              // Thinking is billed as output, so it counts too.
+              streamedChars += event.chars
+            } else if (event.type === 'tool_error') {
+              toolError ??= event.code
             }
-            send(event.type, event)
+            const wire = toWireEvent(event)
+            if (wire) send(wire.event, wire.data)
             // The first failed search ends the call. Left to finish, the model
             // searches again into the same error until the server stops it,
             // and the answer is refused as search_unavailable all the same.
@@ -358,8 +320,8 @@ export async function POST(req: Request): Promise<Response> {
         } catch (e) {
           broke = e
         }
-        // A stream we stopped ourselves may end quietly (the SDK swallows its
-        // own abort) or throw, so the reason is read from the flags, not from
+        // A stream we stopped ourselves may end quietly (a transport may
+        // swallow its own abort) or throw, so the reason is read from the flags, not from
         // how the loop ended. Each of those is charged what streamed: we
         // stopped the generation, so there is nothing more to pay for.
         if (toolError !== undefined || timedOut) {
@@ -367,7 +329,7 @@ export async function POST(req: Request): Promise<Response> {
             error: toolFailure(toolError ?? 'deadline'),
             fallback: streamedOutput(),
           })
-          send('proxy_error', { message: SEARCH_UNAVAILABLE })
+          send(WIRE_ERROR, { message: SEARCH_UNAVAILABLE })
         } else if (clientGone) {
           await settle(inputTokens, outputTokens, 'error', {
             error: broke ?? new Error('client disconnected'),
@@ -375,11 +337,11 @@ export async function POST(req: Request): Promise<Response> {
           })
         } else if (broke !== undefined) {
           // A stream that broke under us keeps the reservation, since a
-          // response Anthropic billed for may have been lost (docs/04).
+          // response the provider billed for may have been lost (docs/04).
           await settle(inputTokens, outputTokens, 'error', { error: broke })
-          send('proxy_error', { message: 'upstream_error' })
+          send(WIRE_ERROR, { message: 'upstream_error' })
         } else {
-          send('done', {})
+          send(WIRE_DONE, {})
           await settle(inputTokens, outputTokens, 'ok')
         }
         try {
@@ -393,7 +355,7 @@ export async function POST(req: Request): Promise<Response> {
       // runs before the abort it causes, so the flag is always set in time.
       cancel() {
         clientGone = true
-        stream.controller.abort()
+        stream.abort()
       },
     })
     return new Response(readable, {
@@ -405,12 +367,12 @@ export async function POST(req: Request): Promise<Response> {
       },
     })
   } catch (e) {
-    // Anthropic answered with an error status (rejected, rate limited,
+    // The provider answered with an error status (rejected, rate limited,
     // overloaded): nothing ran, so the held output is returned; the call still
-    // counts. A connection error or timeout may have lost a response Anthropic
-    // did bill for, so there the hold stands.
+    // counts. A connection error or timeout may have lost a response the
+    // provider did bill for, so there the hold stands.
     // A search stopped at its deadline before it answered keeps the hold too.
-    const rejected = e instanceof Anthropic.APIError && e.status !== undefined
+    const rejected = client.isRejection(e)
     await settle(0, rejected ? 0 : undefined, 'error', {
       error: timedOut ? toolFailure('deadline') : e,
     })

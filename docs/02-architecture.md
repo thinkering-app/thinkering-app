@@ -66,7 +66,7 @@ Phase 2 — **Supabase backup/sync**:
 
 Three modes, same prompt code (`packages/core/src/prompts`):
 
-1. **Metered proxy** (the release default): `apps/web/app/api/ai` holds the Anthropic key. The client sends a call `kind` and structured params, not raw prompts; the server assembles the prompt from the same `packages/core` templates, streams Anthropic's response through, and meters usage. So the key stays safe and the proxy is no generic Anthropic relay.
+1. **Metered proxy** (the release default): `apps/web/app/api/ai` holds the provider's key (Anthropic's by default; `docs/04` §Providers). The client sends a call `kind` and structured params, not raw prompts; the server assembles the prompt from the same `packages/core` templates, calls the provider, streams the text back in the proxy's own fixed format, and meters usage. So the key stays safe and the proxy is no generic model relay.
 2. **BYO key**: the user's Anthropic key in SecureStore (Keychain); the client assembles the same prompts and calls Anthropic directly, unmetered. Native only (`BYOK_AVAILABLE`): a browser has no keychain, so the key would sit in localStorage readable by any script on the page. Web hides the option, reads a stored `byok` mode as proxy, and deletes any key an earlier web build saved.
 3. **Fixture** (the dev default; CI and E2E): serves recorded responses from `fixtures/recorded/<kind>/` with simulated streaming and latency: no network, no key, deterministic. A first-class mode, not a test shim: it's how anyone runs the app with no key and no token cost (`10-testing.md`).
 
