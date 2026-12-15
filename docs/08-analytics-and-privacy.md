@@ -66,7 +66,7 @@ We want to see whether generated activities are actually good without ambient co
 
 ## What the server sees (and doesn't keep)
 
-- **AI proxy**: receives `{kind, params}` (params include learning content by necessity, e.g. intake answers) and streams Anthropic's response through. It does **not** log prompt/response bodies — only per-kind aggregate counters (count, tokens, latency, errors) keyed by device_id for metering.
+- **AI proxy**: receives `{kind, params}` (params include learning content by necessity, e.g. intake answers) and streams the provider's answer back — Anthropic's by default; a deployment that sets `AI_PROVIDER` sends it there instead, and its privacy copy has to say so (`04` §Providers). It does **not** log prompt/response bodies — only per-kind aggregate counters (count, tokens, latency, errors) keyed by device_id for metering.
 - **Featurebase portal**: receives community posts and the provider's normal technical request data. thinkering supplies only coarse screen, platform, and app version metadata — no app identity, email, SSO data, learning content, or analytics copy of the post.
 - **Private feedback and activity-report routes**: forward content via Resend; neither content nor the optional reply email is stored or logged. Persistent per-device/day rate-limit counters contain no submitted content.
 - **Supabase backup**: user-owned rows under RLS; deleted when backup is turned off or account deleted.

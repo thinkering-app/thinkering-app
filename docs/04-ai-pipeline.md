@@ -39,7 +39,7 @@ Every LLM call has a `kind` id, a versioned prompt template in `packages/core/sr
 
   Each resource must be one page the learner opens — a video, an article, a lesson — not a channel, playlist or homepage, which `groundBlocks` (`packages/core/src/activity/resources.ts`) won't play inline. `checkResources` holds `pnpm prompt:check` to count, media split, host variety and matchable goal titles; the output schema stays looser, since it guards what the app stores.
 
-  **Native only.** Intake auto-searches on iOS and Android, not the web (`AUTO_SEED_RESOURCES` in `apps/mobile/src/resources/seed.ts`): it is the most expensive call per unit of value, and the web build is where people try the app once.
+  **Native only.** Intake auto-searches on iOS and Android, not the web (`autoSeedResources` in `apps/mobile/src/resources/seed.ts`): it is the most expensive call per unit of value, and the web build is where people try the app once. Nor where the provider can't search (§Providers).
 
 - **G12 →** the same shape as G4, from **Find more**. A separate kind because its search budget differs, and request fields come only from `modelRequestFields`, never a call site. Two to four resources across the whole path, `max 4 uses`, told every URL the learner already has. Duplicates are actually stopped on save (`saveFound`), which re-reads the saved set because links can be added during the search. Unlike G4, a failure is shown.
 
@@ -95,10 +95,22 @@ Stay at 16k or below — the SDK refuses larger non-streaming requests, and the 
 
 A provider is who answers a generation. Templates stay provider-neutral: they name a tier (`strong`, `fast`), an effort and abstract tools (`tools.webSearch`), and the provider decides the rest.
 
-- **A provider is an entry, not code** (`packages/core/src/providers`): its id, its protocol, the model for each tier, and rough prices for spend alerts. Anthropic (`ANTHROPIC`) is the only one so far, and the default.
-- **A protocol is an adapter.** `anthropic-messages` (`providers/anthropic.ts`) builds the request body from a template and a rendered prompt, and reads the stream back into provider events: start (model, input tokens), text, reasoning (length only), usage (output tokens, stop reason) and tool errors. Plain JSON, no SDK: the proxy, the BYO-key client and the prompt scripts each send the body with their own transport. A second protocol adds one adapter and a `case` in `modelRequestFields`.
-- **The proxy works in provider events.** A model client (`apps/web/lib/server/model-client.ts`) makes the call; the route meters, stops failed searches and settles from the events, whichever provider sent them.
-- **The proxy's stream to the app is a fixed contract** (`packages/core/src/streaming/wire.ts`): `message_start`, `content_block_delta` (text only), `message_delta`, then `done` or `proxy_error`, in the shapes of Anthropic's events of the same names, because that is what installed builds read and there is no OTA. Change it only additively. Thinking and tool blocks stay on the server. Because the shapes match, the client reads the proxy's stream and, in BYO-key mode, Anthropic's own with the same reader.
+- **A provider is an entry, not code** (`packages/core/src/providers`): its id, its protocol, its endpoint and the environment variable holding its key, the model for each tier, what it can do (`capabilities`), and rough prices for spend alerts. Adding a provider that speaks a protocol we have is a new entry.
+
+  | Provider              | Protocol             | `strong`          | `fast`             | Web search |
+  | --------------------- | -------------------- | ----------------- | ------------------ | ---------- |
+  | `anthropic` (default) | `anthropic-messages` | `claude-sonnet-5` | `claude-haiku-4-5` | yes        |
+  | `deepseek`            | `openai-chat`        | `deepseek-v4-pro` | `deepseek-flash`   | not yet    |
+
+  DeepSeek's servers are in mainland China; it's there for the China test build. It has a search tool (`deepseek_web_search`), not yet tried with G4 and G12 or with the failed-search handling below, so it declares no search.
+
+- **A protocol is an adapter.** Each builds the request body from a template and a rendered prompt, and reads the stream back into provider events: start (model, and input tokens where known), text, reasoning (length only), usage (input and output tokens, stop reason) and tool errors. Plain JSON, no SDK: the proxy, the BYO-key client and the prompt scripts each send the body with their own transport.
+  - `anthropic-messages` (`providers/anthropic.ts`): the Messages API, with the cache breakpoint, adaptive thinking at the template's effort, and the web search tool.
+  - `openai-chat` (`providers/openai-chat.ts`): Chat Completions, which most other providers speak. The system blocks become one system message (these providers cache on their own). The template's effort becomes `reasoning_effort`, and fast kinds send `none`. JSON mode is always on; it refuses a prompt that never says "json", so a test holds every template to saying it. Input tokens arrive with the usage at the end.
+- **The deployment picks one.** `AI_PROVIDER` on the server (unset: Anthropic; a name that isn't a provider stops `/api/ai` rather than falling back) and the provider's key. The app is told the same with `EXPO_PUBLIC_PROXY_PROVIDER`, to know what it can ask for.
+- **A kind needs what it uses.** On a provider without web search, G4 and G12 don't run: intake doesn't seed resources and the resources panel has no Find more (`webSearchAvailable`), so the learner adds links. The proxy refuses them too, before reserving anything, as `search_unavailable` — what builds that predate the check already read as a failed search.
+- **The proxy works in provider events.** A model client per protocol (`apps/web/lib/server/model-client.ts`) makes the call — the Anthropic SDK, or `fetch` for Chat Completions, with the same retry policy; the route meters, stops failed searches and settles from the events, whichever provider sent them.
+- **The proxy's stream to the app is a fixed contract** (`packages/core/src/streaming/wire.ts`): `message_start`, `content_block_delta` (text only), `message_delta` (which carries input tokens too, for a provider that counts them only at the end), then `done` or `proxy_error`, in the shapes of Anthropic's events of the same names, because that is what installed builds read and there is no OTA. Change it only additively. Thinking and tool blocks stay on the server. Because the shapes match, the client reads the proxy's stream and, in BYO-key mode, Anthropic's own with the same reader.
 - **BYO key is Anthropic-only**: the key is the learner's own Anthropic key, so it always speaks `anthropic-messages`, whatever the proxy uses.
 
 ## Usage metering (default proxy mode)
